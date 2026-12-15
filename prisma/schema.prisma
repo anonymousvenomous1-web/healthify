@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum StudySourceType {
+  MANUAL
+  PUBMED_AUTO
+  CROSSREF_AUTO
+}
+
+enum TipCategory {
+  NUTRITION
+  HYPERTROPHY
+  CARDIO_VO2
+  VISCERAL_METABOLIC
+  SLEEP_RECOVERY
+}
+
+enum TipStatus {
+  DRAFT
+  PUBLISHED
+  NEEDS_REVIEW
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+}
+
+model JournalStudy {
+  id              String          @id @default(cuid())
+  doi             String?         @unique
+  pubmedId        String?         @unique
+  title           String
+  authors         String
+  journalName     String
+  publicationYear Int
+  abstract        String
+  studyUrl        String
+  sourceType      StudySourceType @default(MANUAL)
+  tips            HealthTip[]
+  createdAt       DateTime        @default(now())
+}
+
+model HealthTip {
+  id              String       @id @default(cuid())
+  title           String
+  slug            String       @unique
+  summary         String
+  protocolSteps   String
+  category        TipCategory
+  targetMetricTag String
+  status          TipStatus    @default(DRAFT)
+  studyId         String
+  study           JournalStudy @relation(fields: [studyId], references: [id], onDelete: Cascade)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([status, category])
+  @@index([targetMetricTag])
+}
