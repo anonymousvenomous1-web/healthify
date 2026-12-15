@@ -6,34 +6,40 @@ import type { HealthTipDTO } from "@/components/EvidenceFeed";
 
 async function HealthifyDataLoader() {
   await connection();
-  const tips = await prisma.healthTip.findMany({
-    where: { status: "PUBLISHED" },
-    include: { study: true },
-    orderBy: [{ createdAt: "desc" }],
-  });
+  let serialized: HealthTipDTO[] = [];
 
-  const serialized: HealthTipDTO[] = tips.map((t) => ({
-    id: t.id,
-    title: t.title,
-    slug: t.slug,
-    summary: t.summary,
-    protocolSteps: t.protocolSteps,
-    category: t.category,
-    targetMetricTag: t.targetMetricTag,
-    status: t.status,
-    study: {
-      id: t.study.id,
-      doi: t.study.doi,
-      pubmedId: t.study.pubmedId,
-      title: t.study.title,
-      authors: t.study.authors,
-      journalName: t.study.journalName,
-      publicationYear: t.study.publicationYear,
-      abstract: t.study.abstract,
-      studyUrl: t.study.studyUrl,
-      sourceType: t.study.sourceType,
-    },
-  }));
+  try {
+    const tips = await prisma.healthTip.findMany({
+      where: { status: "PUBLISHED" },
+      include: { study: true },
+      orderBy: [{ createdAt: "desc" }],
+    });
+
+    serialized = tips.map((t) => ({
+      id: t.id,
+      title: t.title,
+      slug: t.slug,
+      summary: t.summary,
+      protocolSteps: t.protocolSteps,
+      category: t.category,
+      targetMetricTag: t.targetMetricTag,
+      status: t.status,
+      study: {
+        id: t.study.id,
+        doi: t.study.doi,
+        pubmedId: t.study.pubmedId,
+        title: t.study.title,
+        authors: t.study.authors,
+        journalName: t.study.journalName,
+        publicationYear: t.study.publicationYear,
+        abstract: t.study.abstract,
+        studyUrl: t.study.studyUrl,
+        sourceType: t.study.sourceType,
+      },
+    }));
+  } catch (err) {
+    console.error("Failed to load HealthTip feed from database:", err);
+  }
 
   return <HealthifyWorkspace initialTips={serialized} />;
 }
